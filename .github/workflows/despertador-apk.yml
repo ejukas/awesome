@@ -1,0 +1,48 @@
+name: Build APK Despertador Sentinela
+
+on:
+  push:
+    paths:
+      - 'DespertadorSentinela/**'
+      - '.github/workflows/despertador-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Compilar APK
+        working-directory: DespertadorSentinela
+        run: gradle --no-daemon assembleRelease
+
+      - name: Copiar APK
+        run: cp DespertadorSentinela/app/build/outputs/apk/release/app-release.apk DespertadorSentinela.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DespertadorSentinela
+          path: DespertadorSentinela.apk
+
+      - name: Publicar release com o APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete despertador -y --cleanup-tag || true
+          gh release create despertador DespertadorSentinela.apk \
+            --target "${{ github.sha }}" \
+            --title "Despertador Sentinela (APK)" \
+            --notes "APK gerado automaticamente. Baixe DespertadorSentinela.apk no celular e instale."
